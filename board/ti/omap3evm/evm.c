@@ -29,6 +29,9 @@
 #include <linux/delay.h>
 #include <linux/mtd/rawnand.h>
 #include "evm.h"
+#if defined(CONFIG_XPL_BUILD)
+#include <spl.h>
+#endif
 
 #define OMAP3EVM_GPIO_ETH_RST_GEN1 64
 #define OMAP3EVM_GPIO_ETH_RST_GEN2 7
@@ -149,6 +152,25 @@ void get_board_mem_timings(struct board_sdrc_timings *timings)
 	}
 	timings->rfr_ctrl = SDP_3430_SDRC_RFR_CTRL_165MHz;
 	timings->mr = MICRON_V_MR_165;
+}
+/*
+ * Weak default board_boot_order() only sets spl_boot_list[0] = spl_boot_device().
+ * QEMU often leaves gd->arch.omap_boot_device at 0 (BOOT_DEVICE_NONE) because
+ * boot parameters in SRAM are not like real ROM — then boot_from_devices()
+ * never runs. Fall back to MMC1 (SD slot) when the ROM did not report a device.
+ *
+ * Also set omap_boot_mode: spl_mmc_load() uses gd->arch.omap_boot_mode; if it
+ * stays MMCSD_MODE_UNDEFINED, SPL prints "wrong boot mode" and returns -EINVAL.
+ * Raw sector layout (e.g. QEMU sd.img with U-Boot at LBA 0x300) needs RAW mode.
+ */
+void board_boot_order(u32 *spl_boot_list)
+{
+    if (gd->arch.omap_boot_device != BOOT_DEVICE_NONE) {
+        spl_boot_list[0] = gd->arch.omap_boot_device;
+    } else {
+        spl_boot_list[0] = BOOT_DEVICE_MMC1;
+        gd->arch.omap_boot_mode = MMCSD_MODE_RAW;
+    }
 }
 #endif /* CONFIG_XPL_BUILD */
 
