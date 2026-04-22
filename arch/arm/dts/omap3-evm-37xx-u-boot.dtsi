@@ -9,7 +9,7 @@
 
 / {
 	chosen {
-		stdout-path = &uart3;
+		stdout-path = &uart2;
 	};
 
 	ethernet@2c000000 {
